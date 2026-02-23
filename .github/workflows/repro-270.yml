@@ -1,0 +1,44 @@
+name: Reproduce issue 270
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+      fail-fast: false
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+
+      - name: Install tox + tox-uv
+        run: uv tool install tox --with tox-uv
+
+      - name: Debug - Tool environment Python
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            D:/a/_temp/uv-tool-dir/tox/Scripts/python.exe --version
+          else
+            ~/.local/share/uv/tools/tox/bin/python --version
+          fi
+
+      - name: Debug - UV Python list
+        run: uv python list
+
+      - name: Debug - Tox list
+        run: tox list
+
+      - name: Run tox
+        run: tox -e py -vv
